@@ -1,0 +1,24 @@
+[project]
+name = "sr"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "akirco", email = "earlfx@163.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pyinstaller>=6.22.3",
+    "sr-vulkan>=2.1.0",
+    "sr-vulkan-model-realesrgan>=1.0.1",
+    "sr-vulkan-model-waifu2x>=1.0.0",
+    "sr-vulkan-model-realcugan>=1.0.0",
+    "sr-vulkan-model-realsr>=1.0.0",
+]
+
+[project.scripts]
+sr = "sr.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"

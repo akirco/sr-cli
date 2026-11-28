@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SR - 图像超分辨率</title>
+    <style>
+:root {
+  --bg: #f6f4ef;
+  --panel: #fffefb;
+  --line: #e3ded4;
+  --ink: #2d2a24;
+  --muted: #8c867a;
+  --accent: #bf5b38;
+  --accent-dark: #a3482a;
+  --ok: #4a7c59;
+  --warn: #b07d2b;
+  --err: #b3402e;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.55;
+  font-size: 15px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 216px 1fr;
+  min-height: 100vh;
+}
+
+/* ---------- sidebar ---------- */
+
+.side {
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+
+.brand {
+  padding: 0 8px 24px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 20px;
+}
+
+.brand b {
+  display: block;
+  font-size: 1.35rem;
+  letter-spacing: 0.16em;
+}
+
+.brand span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  margin-top: 2px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.nav:hover {
+  border-color: var(--line);
+}
+
+.nav.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.nav .count {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav.active .count {
+  color: var(--bg);
+  opacity: 0.7;
+}
+
+.side-foot {
+  margin-top: auto;
+  padding: 0 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.side-foot a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+/* ---------- pages ---------- */
+
+.main {
+  min-width: 0;
+}
+
+.page {
+  display: none;
+  padding: 36px 40px 72px;
+  max-width: 900px;
+}
+
+.page.active {
+  display: block;
+}
+
+.page-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 26px;
+}
+
+.page-head h1 {
+  font-size: 1.25rem;
+  letter-spacing: 0.02em;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ghost {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+
+.ghost:hover {
+  border-color: var(--ink);
+}
+
+.primary {
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 12px 22px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  transition: background 0.15s;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+.primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.primary.sm {
+  padding: 9px 16px;
+  font-size: 0.9rem;
+}
+
+/* ---------- media ---------- */
+
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+}
+
+.card {
+  position: relative;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+  padding: 0;
+  display: block;
+  line-height: 0;
+  transition: border-color 0.15s;
+}
+
+.card:hover {
+  border-color: var(--ink);
+}
+
+.card img {
+  width: 100%;
+  height: 122px;
+  object-fit: cover;
+  display: block;
+}
+
+.card .check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: transparent;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.card.selected {
+  border: 2px solid var(--accent);
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card.selected .check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.subbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.subbar b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.subbar a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.empty {
+  border: 1px dashed var(--line);
+  padding: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- settings ---------- */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.panel h2 {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+
+.field {
+  margin-bottom: 18px;
+}
+
+.field:last-child {
+  margin-bottom: 0;
+}
+
+.field > label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.scale-options {
+  display: flex;
+  gap: 8px;
+  max-width: 320px;
+}
+
+.radio-option {
+  flex: 1;
+}
+
+.radio-option input {
+  display: none;
+}
+
+.radio-option span {
+  display: block;
+  padding: 9px;
+  text-align: center;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.radio-option input:checked + span {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+select,
+input[type="text"] {
+  width: 100%;
+  max-width: 420px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+select:focus,
+input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.dirlist {
+  list-style: none;
+}
+
+.dirlist li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+
+.dirlist li:last-child {
+  border-bottom: none;
+}
+
+.dirlist .path {
+  flex: 1;
+  word-break: break-all;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 0.82rem;
+}
+
+.dirlist .tag {
+  font-size: 0.7rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+}
+
+.adddir {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.adddir input {
+  flex: 1;
+  max-width: none;
+}
+
+.hint {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--err);
+}
+
+.note {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+/* ---------- modal ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(45, 42, 36, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal-box {
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  padding: 24px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 20px;
+}
+
+.modal-head h2 {
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+}
+
+.modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+/* ---------- tasks ---------- */
+
+.task {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.task .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.task .head b {
+  font-size: 0.93rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.acts .ghost {
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+
+.badge.cancelled {
+  color: var(--muted);
+  border-color: var(--line);
+  text-decoration: line-through;
+}
+
+.task.cancelled .bar i {
+  background: var(--muted);
+}
+
+.badge {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.badge.running {
+  color: var(--warn);
+  border-color: var(--warn);
+}
+
+.badge.done {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.badge.error {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.bar {
+  height: 4px;
+  background: var(--line);
+  margin: 10px 0;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.4s;
+}
+
+.task.done .bar i {
+  background: var(--ok);
+}
+
+.task.error .bar i {
+  background: var(--err);
+}
+
+.result-images {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.image-box {
+  text-align: center;
+}
+
+.image-box p {
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.image-box img {
+  max-width: 100%;
+  max-height: 280px;
+  border: 1px solid var(--line);
+  object-fit: contain;
+}
+
+.info {
+  text-align: center;
+}
+
+.download-btn {
+  display: inline-block;
+  padding: 8px 20px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.88rem;
+  transition: all 0.15s;
+}
+
+.download-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.log {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  max-height: 76px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font: 11px/1.5 ui-monospace, "SF Mono", Consolas, monospace;
+  margin-top: 10px;
+}
+
+.error {
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid var(--err);
+  border-left: 4px solid var(--err);
+  background: var(--panel);
+  color: var(--err);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    position: static;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
+    padding: 16px;
+  }
+
+  .brand {
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+
+  .nav {
+    display: inline-flex;
+    width: auto;
+    margin-right: 6px;
+  }
+
+  .side-foot {
+    display: none;
+  }
+
+  .page {
+    padding: 24px 18px 56px;
+  }
+
+  .result-images {
+    grid-template-columns: 1fr;
+  }
+}
+    </style>
+</head>
+<body>
+<div class="app">
+    <aside class="side">
+        <div class="brand">
+            <b>SR</b>
+            <span>图像超分辨率</span>
+        </div>
+        <nav>
+            <button class="nav active" data-page="media">媒体<span class="count" id="cntMedia">0</span></button>
+            <button class="nav" data-page="tasks">任务<span class="count" id="cntTasks">0</span></button>
+            <button class="nav" data-page="settings">设置<span></span></button>
+        </nav>
+        <div class="side-foot">
+            sr-cli · <a href="https://github.com/tonquer/sr-vulkan" target="_blank">sr-vulkan</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <!-- ============ 媒体 ============ -->
+        <section class="page active" id="page-media">
+            <div class="page-head">
+                <h1>媒体</h1>
+                <div class="head-actions">
+                    <span class="muted" id="selCount"></span>
+                    <button class="ghost" onclick="loadList()">刷新</button>
+                    <button class="ghost" onclick="nav('settings')">目录</button>
+                    <button class="primary sm" id="addBtn" onclick="openModal()" disabled>添加任务</button>
+                </div>
+            </div>
+
+            <div class="subbar">
+                <span id="settingsSummary"></span>
+                <span id="mediaCount"></span>
+            </div>
+
+            <div class="empty" id="gridEmpty" hidden>还没有图片，去「设置」里添加一个图片目录。</div>
+            <div class="pick-grid" id="pickGrid"></div>
+
+            <div class="error" id="error" hidden><p id="errorMsg"></p></div>
+        </section>
+
+        <!-- ============ 任务 ============ -->
+        <section class="page" id="page-tasks">
+            <div class="page-head">
+                <h1>任务</h1>
+                <div class="head-actions"><span class="muted" id="taskCount"></span></div>
+            </div>
+            <div class="empty" id="tasksEmpty">还没有任务，去「媒体」选一张图开始处理。</div>
+            <div id="taskList"></div>
+        </section>
+
+        <!-- ============ 设置 ============ -->
+        <section class="page" id="page-settings">
+            <div class="page-head">
+                <h1>设置</h1>
+            </div>
+
+            <div class="panel">
+                <h2>输出</h2>
+                <div class="field">
+                    <label for="outputPath">输出路径（可选，默认源目录/sr-output/）</label>
+                    <input type="text" id="outputPath" placeholder="如 result/out.png 或绝对路径"
+                           oninput="syncSummary()">
+                    <p class="note">只填目录（如 result/）时，按「原名_up倍数.png」命名；批量添加时会自动避免互相覆盖。</p>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>图片目录</h2>
+                <ul class="dirlist" id="dirList"></ul>
+                <div class="adddir">
+                    <input type="text" id="newDir" placeholder="/home/you/Pictures 或 ~/图片"
+                           onkeydown="if(event.key==='Enter')addDir()">
+                    <button class="primary sm" onclick="addDir()">添加</button>
+                </div>
+                <p class="hint" id="dirHint" hidden></p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- ============ 添加任务弹窗 ============ -->
+<div class="modal" id="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-head">
+            <h2 id="modalTitle">添加任务</h2>
+            <span class="muted" id="modalCount"></span>
+        </div>
+
+        <div class="field">
+            <label>放大倍数</label>
+            <div class="scale-options">
+                <label class="radio-option">
+                    <input type="radio" name="mscale" value="2" checked>
+                    <span>2x</span>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="mscale" value="3">
+                    <span>3x</span>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="mscale" value="4">
+                    <span>4x</span>
+                </label>
+            </div>
+        </div>
+
+        <div class="field">
+            <label for="mmodel">模型</label>
+            <select id="mmodel"></select>
+        </div>
+
+        <div class="field">
+            <label for="mgpu">GPU</label>
+            <select id="mgpu">
+                <option value="cpu">CPU</option>
+            </select>
+        </div>
+
+        <p class="note" id="modalOutput"></p>
+
+        <div class="modal-foot">
+            <button class="ghost" onclick="closeModal()">取消</button>
+            <button class="primary sm" id="modalOk" onclick="confirmAdd()">确认添加</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = {
+    page: 'media', images: [], dirs: [], tasks: [], selected: new Set(),
+    taskSig: '', adding: false,
+    models: [], gpus: [],
+    // last used values, prefilled next time the dialog opens
+    params: { scale: 2, model: '', gpu: 'cpu' },
+};
+
+/* ---------- 导航 ---------- */
+function nav(page) {
+    state.page = page;
+    document.querySelectorAll('.page').forEach((el) => {
+        el.classList.toggle('active', el.id === 'page-' + page);
+    });
+    document.querySelectorAll('.nav').forEach((el) => {
+        el.classList.toggle('active', el.dataset.page === page);
+    });
+    if (page === 'media') syncSummary();
+    history.replaceState(null, '', '#' + page);
+}
+document.querySelectorAll('.nav').forEach((el) => {
+    el.addEventListener('click', () => nav(el.dataset.page));
+});
+
+/* ---------- 图片列表 ---------- */
+async function loadList() {
+    const d = await (await fetch('/api/list')).json();
+    state.images = d.images;
+    const ids = new Set(d.images.map((i) => i.id));
+    for (const id of state.selected) {
+        if (!ids.has(id)) state.selected.delete(id);
+    }
+    const grid = $('pickGrid');
+    grid.replaceChildren();
+    for (const img of d.images) {
+        const card = document.createElement('button');
+        card.className = 'card' + (state.selected.has(img.id) ? ' selected' : '');
+        card.title = img.name + ' · ' + img.dir;
+        card.dataset.id = img.id;
+
+        const thumb = document.createElement('img');
+        thumb.src = '/img?id=' + encodeURIComponent(img.id);
+        thumb.loading = 'lazy';
+        thumb.alt = img.name;
+
+        const check = document.createElement('span');
+        check.className = 'check';
+        check.textContent = '✓';
+
+        card.append(thumb, check);
+        card.addEventListener('click', () => toggle(img));
+        grid.appendChild(card);
+    }
+    $('gridEmpty').hidden = d.images.length > 0;
+    $('mediaCount').textContent = d.images.length ? d.images.length + ' 张' : '';
+    $('cntMedia').textContent = d.images.length;
+    syncSummary();
+}
+
+function toggle(img) {
+    if (state.selected.has(img.id)) {
+        state.selected.delete(img.id);
+    } else {
+        state.selected.add(img.id);
+    }
+    const card = document.querySelector(`.card[data-id="${CSS.escape(img.id)}"]`);
+    if (card) card.classList.toggle('selected', state.selected.has(img.id));
+    syncSummary();
+}
+
+function clearSelection() {
+    state.selected.clear();
+    document.querySelectorAll('.card.selected').forEach((el) => el.classList.remove('selected'));
+    syncSummary();
+}
+
+/* ---------- 参数 ---------- */
+async function loadModels() {
+    const d = await (await fetch('/api/models')).json();
+    state.models = d.models;
+    if (!state.params.model) state.params.model = d.models[0] || '';
+    $('mmodel').innerHTML = d.models.map((m) => `<option>${m}</option>`).join('')
+        || '<option value="">无可用模型</option>';
+}
+
+async function loadGpus() {
+    const d = await (await fetch('/api/gpus')).json();
+    state.gpus = d.gpus;
+    $('mgpu').innerHTML = '<option value="cpu">CPU</option>' +
+        d.gpus.map((g) => `<option value="${g.id}">GPU ${g.id}: ${g.name}</option>`).join('');
+}
+
+function outputLabel() {
+    const out = $('outputPath').value.trim();
+    return out ? `输出：${out}` : '输出：默认（每张图旁边的 sr-output/）';
+}
+
+function syncSummary() {
+    const n = state.selected.size;
+    $('settingsSummary').innerHTML =
+        `${outputLabel()} · <a href="#settings" onclick="nav('settings');return false">改设置</a>`;
+    $('selCount').textContent = n ? `已选 ${n} 张` : '';
+    $('addBtn').disabled = n === 0 || !!state.adding;
+    if (n) {
+        $('addBtn').textContent = n > 1 ? `添加 ${n} 个任务` : '添加任务';
+    } else {
+        $('addBtn').textContent = '添加任务';
+    }
+}
+
+/* ---------- 添加任务弹窗 ---------- */
+function openModal() {
+    if (!state.selected.size || state.adding) return;
+    const n = state.selected.size;
+    $('modalCount').textContent = `${n} 张图片`;
+    document.querySelectorAll('input[name="mscale"]').forEach((el) => {
+        el.checked = +el.value === state.params.scale;
+    });
+    if (state.params.model) $('mmodel').value = state.params.model;
+    $('mgpu').value = String(state.params.gpu);
+    $('modalOutput').textContent = outputLabel();
+    $('modal').hidden = false;
+    $('modalOk').focus();
+}
+
+function closeModal() {
+    $('modal').hidden = true;
+}
+
+function confirmAdd() {
+    const scale = +document.querySelector('input[name="mscale"]:checked').value;
+    const gpuVal = $('mgpu').value;
+    state.params = {
+        scale,
+        model: $('mmodel').value,
+        gpu: gpuVal === 'cpu' ? 'cpu' : +gpuVal,
+    };
+    closeModal();
+    addTasks(state.params);
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !$('modal').hidden) closeModal();
+});
+$('modal').addEventListener('click', (e) => {
+    if (e.target === $('modal')) closeModal();
+});
+
+/* ---------- 目录 ---------- */
+async function loadDirs() {
+    const d = await (await fetch('/api/dirs')).json();
+    state.dirs = d.dirs;
+    const ul = $('dirList');
+    ul.replaceChildren();
+    d.dirs.forEach((dir, i) => {
+        const li = document.createElement('li');
+        const path = document.createElement('span');
+        path.className = 'path';
+        path.textContent = dir.path;
+        li.appendChild(path);
+        if (i === 0) {
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = '启动参数';
+            li.appendChild(tag);
+        } else {
+            const btn = document.createElement('button');
+            btn.className = 'ghost';
+            btn.textContent = '移除';
+            btn.addEventListener('click', () => removeDir(dir.id));
+            li.appendChild(btn);
+        }
+        ul.appendChild(li);
+    });
+}
+
+async function addDir() {
+    const input = $('newDir');
+    const hint = $('dirHint');
+    const path = input.value.trim();
+    if (!path) {
+        hint.hidden = false;
+        hint.textContent = '请填写目录路径';
+        return;
+    }
+    const resp = await fetch('/api/dirs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+    });
+    const d = await resp.json();
+    if (!resp.ok) {
+        hint.hidden = false;
+        hint.textContent = d.error || '添加失败';
+        return;
+    }
+    hint.hidden = true;
+    input.value = '';
+    await loadDirs();
+    await loadList();
+}
+
+async function removeDir(id) {
+    const resp = await fetch('/api/dirs?id=' + id, { method: 'DELETE' });
+    const d = await resp.json();
+    const hint = $('dirHint');
+    if (!resp.ok) {
+        hint.hidden = false;
+        hint.textContent = d.error || '移除失败';
+        return;
+    }
+    hint.hidden = true;
+    await loadDirs();
+    await loadList();
+}
+
+/* ---------- 任务 ---------- */
+// 批量添加时，输出路径若写的是文件名，退化成所在目录，避免多个任务互相覆盖
+function batchOutput(output, multi) {
+    if (!multi || !output) return output;
+    if (/\.(jpe?g|png|bmp|webp|apng|jxl)$/i.test(output)) {
+        const i = output.lastIndexOf('/');
+        return i <= 0 ? '' : output.slice(0, i);
+    }
+    return output;
+}
+
+async function addTasks(p) {
+    const ids = [...state.selected];
+    if (!ids.length || state.adding) return;
+    const err = $('error');
+    const out = batchOutput($('outputPath').value.trim(), ids.length > 1);
+    err.hidden = true;
+    state.adding = true;
+    syncSummary();
+    let added = 0;
+    let errMsg = '';
+    for (const id of ids) {
+        try {
+            const resp = await fetch('/api/task', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    img: id, scale: p.scale, model: p.model,
+                    gpu: p.gpu, output: out,
+                }),
+            });
+            const d = await resp.json();
+            if (d.error) errMsg = `${id}: ${d.error}`;
+            else added++;
+        } catch (e) {
+            errMsg = '网络错误，请重试';
+            break;
+        }
+    }
+    state.adding = false;
+    clearSelection();
+    await loadTasks();
+    if (errMsg) {
+        $('errorMsg').textContent = errMsg;
+        err.hidden = false;
+    }
+    if (added) nav('tasks');
+}
+
+const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+
+async function cancelTask(id) {
+    await fetch('/api/task?id=' + id, { method: 'DELETE' });
+    state.taskSig = '';
+    await loadTasks();
+}
+
+async function loadTasks() {
+    const d = await (await fetch('/api/tasks')).json();
+    state.tasks = d.tasks;
+    $('cntTasks').textContent = d.tasks.length;
+    $('taskCount').textContent = d.tasks.length ? d.tasks.length + ' 个' : '';
+    $('tasksEmpty').hidden = d.tasks.length > 0;
+    // 只在状态变化时重绘，避免每秒刷新让图片闪烁
+    const sig = d.tasks.map(
+        (t) => `${t.id}:${t.status}:${t.pct}:${Math.floor(t.elapsed)}:${t.log.length}`,
+    ).join('|');
+    if (sig === state.taskSig) return;
+    state.taskSig = sig;
+    $('taskList').innerHTML = d.tasks.map((t) => {
+        const run = t.status === 'running';
+        const pct = t.pct != null ? Math.min(100, t.pct) : null;
+        const bar = run
+            ? (pct != null
+                ? `<div class="bar"><i style="width:${pct}%"></i></div><span class="muted">${pct}% · ${t.elapsed}s</span>`
+                : `<div class="bar"><i style="width:8%"></i></div><span class="muted">处理中 · ${t.elapsed}s</span>`)
+            : `<div class="bar"><i style="width:${t.status === 'done' ? 100 : 0}%"></i></div>`;
+        const result = t.status === 'done' ? `
+            <div class="result-images">
+                <div class="image-box"><p>原图</p><img src="/img?id=${encodeURIComponent(t.img)}"></div>
+                <div class="image-box"><p>超分结果</p><img src="/out?id=${t.id}"></div>
+            </div>
+            <div class="info"><a class="download-btn" href="/out?id=${t.id}" download="${esc(t.out)}">下载结果</a></div>` : '';
+        const active = t.status === 'queued' || t.status === 'running';
+        const cancel = active
+            ? `<button class="ghost" onclick="cancelTask(${t.id})">取消</button>` : '';
+        return `<div class="task ${t.status}">
+            <div class="head"><b>${esc(t.name)}</b>
+                <span class="acts"><span class="badge ${t.status}">${t.status}</span>${cancel}</span>
+            </div>
+            ${bar}
+            <div class="muted">${t.scale}x · ${t.model} · ${t.gpu === 'cpu' ? 'CPU' : 'GPU ' + t.gpu}</div>
+            ${result}
+            <div class="log">${esc(t.log.slice(-4).join('\n')) || '&nbsp;'}</div>
+        </div>`;
+    }).join('');
+}
+
+/* ---------- 启动 ---------- */
+nav((location.hash || '#media').slice(1));
+loadList();
+loadDirs();
+loadModels();
+loadGpus().then(syncSummary);
+loadTasks();
+setInterval(loadTasks, 1000);
+</script>
+</body>
+</html>
