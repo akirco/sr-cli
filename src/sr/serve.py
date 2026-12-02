@@ -77,13 +77,17 @@ def _list_images(opts):
     out = []
     for i, base in enumerate(_roots(opts)):
         try:
-            files = sorted((p for p in base.iterdir()
-                            if p.is_file() and p.suffix.lower() in IMG_EXTS),
-                           key=lambda p: p.name.lower())
+            files = [p for p in base.iterdir()
+                     if p.is_file() and p.suffix.lower() in IMG_EXTS]
         except OSError:
             continue
-        out += [{"id": f"{i}/{p.name}", "name": p.name, "dir": str(base)}
-                for p in files]
+        for p in files:
+            try:
+                mtime = p.stat().st_mtime
+            except OSError:
+                mtime = 0.0
+            out.append({"id": f"{i}/{p.name}", "name": p.name,
+                        "dir": str(base), "mtime": mtime})
     return out
 
 

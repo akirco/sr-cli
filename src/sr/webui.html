@@ -282,6 +282,67 @@ button {
   text-decoration: none;
 }
 
+.sort-ctl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 0.82rem;
+}
+
+.sort-ctl select {
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.dir-group {
+  margin-bottom: 18px;
+}
+
+.dir-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+}
+
+.dir-head:hover {
+  border-color: var(--ink);
+}
+
+.dir-head .arrow {
+  font-size: 0.75rem;
+  width: 1em;
+  color: var(--muted);
+}
+
+.dir-head .path {
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dir-head .count {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+
+.dir-body {
+  padding: 12px 0 0;
+}
+
 .empty {
   border: 1px dashed var(--line);
   padding: 32px;
@@ -599,6 +660,60 @@ input:focus {
   text-align: center;
 }
 
+/* ---------- 大图预览 ---------- */
+
+.zoomable {
+  cursor: zoom-in;
+}
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 18, 14, 0.88);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+
+.lightbox img {
+  max-width: 92vw;
+  max-height: 90vh;
+  object-fit: contain;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox .lb-title {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  max-width: 90vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lightbox .lb-close {
+  position: fixed;
+  top: 12px;
+  right: 16px;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  background: none;
+  border: none;
+  opacity: 0.8;
+}
+
+.lightbox .lb-close:hover {
+  opacity: 1;
+}
+
 .download-btn {
   display: inline-block;
   padding: 8px 20px;
@@ -708,10 +823,18 @@ input:focus {
             <div class="subbar">
                 <span id="settingsSummary"></span>
                 <span id="mediaCount"></span>
+                <label class="sort-ctl">排序
+                    <select id="sortSel" onchange="loadList()">
+                        <option value="mtime-desc">日期 新→旧</option>
+                        <option value="mtime-asc">日期 旧→新</option>
+                        <option value="name-asc">名称 A→Z</option>
+                        <option value="name-desc">名称 Z→A</option>
+                    </select>
+                </label>
             </div>
 
+            <div id="dirGroups"></div>
             <div class="empty" id="gridEmpty" hidden>还没有图片，去「设置」里添加一个图片目录。</div>
-            <div class="pick-grid" id="pickGrid"></div>
 
             <div class="error" id="error" hidden><p id="errorMsg"></p></div>
         </section>
@@ -830,6 +953,15 @@ document.querySelectorAll('.nav').forEach((el) => {
 });
 
 /* ---------- 图片列表 ---------- */
+function compareImages(a, b, mode) {
+    if (mode.startsWith('mtime')) {
+        const d = (b.mtime || 0) - (a.mtime || 0);
+        if (d) return d;
+    }
+    const mul = mode.endsWith('-desc') ? -1 : 1;
+    return a.name.toLowerCase() < b.name.toLowerCase() ? -mul : mul;
+}
+
 async function loadList() {
     const d = await (await fetch('/api/list')).json();
     state.images = d.images;
@@ -837,32 +969,113 @@ async function loadList() {
     for (const id of state.selected) {
         if (!ids.has(id)) state.selected.delete(id);
     }
-    const grid = $('pickGrid');
-    grid.replaceChildren();
+    const mode = $('sortSel').value || 'mtime-desc';
+    const groups = new Map();
     for (const img of d.images) {
-        const card = document.createElement('button');
-        card.className = 'card' + (state.selected.has(img.id) ? ' selected' : '');
-        card.title = img.name + ' · ' + img.dir;
-        card.dataset.id = img.id;
+        if (!groups.has(img.dir)) groups.set(img.dir, []);
+        groups.get(img.dir).push(img);
+    }
 
-        const thumb = document.createElement('img');
-        thumb.src = '/img?id=' + encodeURIComponent(img.id);
-        thumb.loading = 'lazy';
-        thumb.alt = img.name;
+    const wrap = $('dirGroups');
+    wrap.replaceChildren();
+    let first = true;
+    for (const [dir, imgs] of groups) {
+        imgs.sort((a, b) => compareImages(a, b, mode));
 
-        const check = document.createElement('span');
-        check.className = 'check';
-        check.textContent = '✓';
+        const group = document.createElement('div');
+        group.className = 'dir-group';
 
-        card.append(thumb, check);
-        card.addEventListener('click', () => toggle(img));
-        grid.appendChild(card);
+        const head = document.createElement('button');
+        head.className = 'dir-head';
+        head.type = 'button';
+        const arrow = document.createElement('span');
+        arrow.className = 'arrow';
+        arrow.textContent = first ? '▾' : '▸';
+        const path = document.createElement('span');
+        path.className = 'path';
+        path.textContent = dir;
+        const count = document.createElement('span');
+        count.className = 'count';
+        count.textContent = imgs.length + ' 张';
+        head.append(arrow, path, count);
+
+        const body = document.createElement('div');
+        body.className = 'dir-body';
+        body.hidden = !first;
+        if (first) first = false;
+
+        head.addEventListener('click', () => {
+            body.hidden = !body.hidden;
+            arrow.textContent = body.hidden ? '▸' : '▾';
+        });
+
+        const grid = document.createElement('div');
+        grid.className = 'pick-grid';
+        for (const img of imgs) {
+            const card = document.createElement('button');
+            card.className = 'card' + (state.selected.has(img.id) ? ' selected' : '');
+            card.title = img.name;
+            card.dataset.id = img.id;
+
+            const thumb = document.createElement('img');
+            thumb.src = '/img?id=' + encodeURIComponent(img.id);
+            thumb.loading = 'lazy';
+            thumb.alt = img.name;
+
+            const check = document.createElement('span');
+            check.className = 'check';
+            check.textContent = '✓';
+
+            card.append(thumb, check);
+            card.addEventListener('click', () => toggle(img));
+            card.addEventListener('dblclick', () => openPreview(thumb));
+            grid.appendChild(card);
+        }
+        body.appendChild(grid);
+        group.append(head, body);
+        wrap.appendChild(group);
     }
     $('gridEmpty').hidden = d.images.length > 0;
     $('mediaCount').textContent = d.images.length ? d.images.length + ' 张' : '';
     $('cntMedia').textContent = d.images.length;
     syncSummary();
 }
+
+/* ---------- 大图预览 ---------- */
+function openPreview(el) {
+    closePreview();
+    const src = el.dataset.src || el.src;
+    const title = el.dataset.title || el.alt || '';
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.id = 'lightbox';
+    const img = document.createElement('img');
+    img.src = src;
+    const close = document.createElement('button');
+    close.className = 'lb-close';
+    close.textContent = '×';
+    close.addEventListener('click', (e) => { e.stopPropagation(); closePreview(); });
+    lb.appendChild(img);
+    if (title) {
+        const cap = document.createElement('span');
+        cap.className = 'lb-title';
+        cap.textContent = title;
+        lb.appendChild(cap);
+    }
+    lb.appendChild(close);
+    lb.addEventListener('click', closePreview);
+    document.body.appendChild(lb);
+}
+
+function closePreview() {
+    const lb = $('lightbox');
+    if (lb) lb.remove();
+}
+
+document.addEventListener('dblclick', (e) => {
+    const img = e.target.closest('img.zoomable, .card img');
+    if (img) openPreview(img);
+});
 
 function toggle(img) {
     if (state.selected.has(img.id)) {
@@ -1100,10 +1313,9 @@ async function loadTasks() {
             : `<div class="bar"><i style="width:${t.status === 'done' ? 100 : 0}%"></i></div>`;
         const result = t.status === 'done' ? `
             <div class="result-images">
-                <div class="image-box"><p>原图</p><img src="/img?id=${encodeURIComponent(t.img)}"></div>
-                <div class="image-box"><p>超分结果</p><img src="/out?id=${t.id}"></div>
-            </div>
-            <div class="info"><a class="download-btn" href="/out?id=${t.id}" download="${esc(t.out)}">下载结果</a></div>` : '';
+                <div class="image-box"><p>原图</p><img src="/img?id=${encodeURIComponent(t.img)}" class="zoomable" data-title="${esc(t.name)} · 原图"></div>
+                <div class="image-box"><p>超分结果</p><img src="/out?id=${t.id}" class="zoomable" data-title="${esc(t.name)} · 超分结果"></div>
+            </div>` : '';
         const active = t.status === 'queued' || t.status === 'running';
         const cancel = active
             ? `<button class="ghost" onclick="cancelTask(${t.id})">取消</button>` : '';
